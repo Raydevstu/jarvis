@@ -1,0 +1,99 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hud-primary: var(--hud-primary);
+  --color-hud-accent: var(--hud-accent);
+  --font-sans: var(--font-rajdhani), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --background: #030305;
+  --foreground: #f3e9ea;
+  --muted-foreground: #9a9296;
+  --hud-primary: #ff2a3a;
+  --hud-accent: #6dffd0;
+  color-scheme: dark;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+.hud-panel {
+  background: color-mix(in oklab, #000 62%, transparent);
+  border: 1px solid color-mix(in oklab, var(--hud-accent) 22%, transparent);
+  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+  backdrop-filter: blur(6px);
+}
+
+@keyframes hud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reactor-ring {
+  transform-origin: 50% 50%;
+  animation: hud-spin 6s linear infinite;
+}
+
+.reactor-ring-inner {
+  transform-origin: 50% 50%;
+  animation: hud-spin 3.5s linear infinite reverse;
+}
+
+[data-charged='true'] .reactor-ring {
+  animation-duration: 0.6s;
+}
+
+[data-charged='true'] .reactor-ring-inner {
+  animation-duration: 0.4s;
+}
+
+@keyframes palm-breathe {
+  0%,
+  100% {
+    opacity: 0.5;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.15);
+  }
+}
+
+.palm-core {
+  animation: palm-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes eye-flicker {
+  0%,
+  100% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+.eye-glint {
+  animation: eye-flicker 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

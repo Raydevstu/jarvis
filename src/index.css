@@ -1,0 +1,152 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-hud-primary: var(--hud-primary);
+  --color-hud-accent: var(--hud-accent);
+  --font-sans: var(--font-rajdhani), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-orbitron), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --background: #030305;
+  --foreground: #f3e9ea;
+  --muted-foreground: #9a9296;
+  --hud-primary: #ff2a3a;
+  --hud-accent: #6dffd0;
+  --font-orbitron: 'Orbitron', sans-serif;
+  --font-rajdhani: 'Rajdhani', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+  color-scheme: dark;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-color: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-mono-hud {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Beveled tactical HUD panel (no backdrop-filter to keep WebGL compositing fast) */
+.hud-panel {
+  background: rgba(3, 5, 9, 0.78);
+  border: 1px solid color-mix(in oklab, var(--hud-accent) 26%, transparent);
+  clip-path: polygon(
+    12px 0,
+    100% 0,
+    100% calc(100% - 12px),
+    calc(100% - 12px) 100%,
+    0 100%,
+    0 12px
+  );
+}
+
+.hud-row {
+  background: rgba(4, 7, 12, 0.76);
+  border: 1px solid color-mix(in oklab, var(--hud-accent) 20%, transparent);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    100% calc(100% - 8px),
+    calc(100% - 8px) 100%,
+    0 100%
+  );
+}
+
+@keyframes hud-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.reactor-ring {
+  transform-origin: 50% 50%;
+  animation: hud-spin 7s linear infinite;
+}
+
+.reactor-ring-inner {
+  transform-origin: 50% 50%;
+  animation: hud-spin 4s linear infinite reverse;
+}
+
+[data-charged='true'] .reactor-ring {
+  animation-duration: 0.7s;
+}
+
+[data-charged='true'] .reactor-ring-inner {
+  animation-duration: 0.45s;
+}
+
+@keyframes palm-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.92;
+    transform: scale(1.14);
+  }
+}
+
+.palm-core {
+  animation: palm-breathe 2.4s ease-in-out infinite;
+}
+
+@keyframes eye-flicker {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.65;
+  }
+}
+
+.eye-glint {
+  animation: eye-flicker 3s ease-in-out infinite;
+}
+
+.hud-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.hud-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.hud-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.25);
+  border-radius: 9999px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
