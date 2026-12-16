@@ -31,6 +31,11 @@ export const leftTelemetryVariants: Variants = {
     x: 0,
     transition: { duration: 0.46, ease: HUD_EASE },
   },
+  exit: {
+    opacity: 0,
+    x: -20,
+    transition: { duration: 0.18, ease: HUD_EASE },
+  },
 };
 
 export const heroLockupVariants: Variants = {

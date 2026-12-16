@@ -40,6 +40,10 @@ const HERO_FRAGMENT_SHADER = /* glsl */ `
   uniform vec2 uPointer;
   uniform vec3 uPrimaryColor;
   uniform vec3 uAccentColor;
+  uniform float uContrast;
+  uniform float uBrightness;
+  uniform float uSaturation;
+  uniform float uHueShift;
 
   varying vec2 vUv;
 
@@ -47,6 +51,12 @@ const HERO_FRAGMENT_SHADER = /* glsl */ `
     vec2 d = (uv - center) * vec2(1.7777, 1.0);
     float dist = length(d);
     return exp(-dist * dist / (radius * radius));
+  }
+
+  vec3 rotateHue(vec3 color, float angleRad) {
+    const vec3 k = vec3(0.57735, 0.57735, 0.57735);
+    float cosAngle = cos(angleRad);
+    return color * cosAngle + cross(k, color) * sin(angleRad) + k * dot(k, color) * (1.0 - cosAngle);
   }
 
   void main() {
@@ -130,6 +140,18 @@ const HERO_FRAGMENT_SHADER = /* glsl */ `
     // Edge vignette blending seamlessly into #030305 obsidian canvas
     float edgeVignette = smoothstep(0.95, 0.35, length((vUv - 0.5) * vec2(1.05, 1.1)));
     col *= 0.72 + 0.28 * edgeVignette;
+
+    // Real-time Contrast softening, Shadow Lift, Saturation & Color Shade (Hue) calibration
+    col = max(col, vec3(0.0));
+    float shadowLift = clamp(1.0 - uContrast, 0.0, 0.55);
+    col = mix(col, pow(col, vec3(0.80)), shadowLift);
+    col *= uBrightness;
+    col = clamp((col - 0.42) * uContrast + 0.42, 0.0, 1.45);
+    float finalLuma = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(finalLuma), col, uSaturation);
+    if (abs(uHueShift) > 0.001) {
+      col = max(rotateHue(col, uHueShift), vec3(0.0));
+    }
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -242,6 +264,10 @@ export function HeroShaderStage({
         uPointer: { value: new THREE.Vector2(0, 0) },
         uPrimaryColor: { value: new THREE.Color(initPal.uiPrimary) },
         uAccentColor: { value: new THREE.Color(initPal.uiAccent) },
+        uContrast: { value: suitStateRef.current.shaderTone.contrast },
+        uBrightness: { value: suitStateRef.current.shaderTone.brightness },
+        uSaturation: { value: suitStateRef.current.shaderTone.saturation },
+        uHueShift: { value: (suitStateRef.current.shaderTone.hueShift * Math.PI) / 180 },
       },
       depthWrite: false,
       depthTest: false,
@@ -334,6 +360,10 @@ export function HeroShaderStage({
       shaderMat.uniforms.uPrimaryColor.value.set(pal.uiPrimary);
       shaderMat.uniforms.uAccentColor.value.set(pal.uiAccent);
       shaderMat.uniforms.uPointer.value.set(pointerNdcX, pointerNdcY);
+      shaderMat.uniforms.uContrast.value = st.shaderTone.contrast;
+      shaderMat.uniforms.uBrightness.value = st.shaderTone.brightness;
+      shaderMat.uniforms.uSaturation.value = st.shaderTone.saturation;
+      shaderMat.uniforms.uHueShift.value = (st.shaderTone.hueShift * Math.PI) / 180;
 
       eyesTarget = dampValue(eyesTarget, st.eyesOn ? 1 : 0, 12, dt);
       shaderMat.uniforms.uEyesOn.value = eyesTarget;

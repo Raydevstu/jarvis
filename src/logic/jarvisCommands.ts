@@ -70,12 +70,48 @@ export const PALETTES: Record<ArmorPaletteId, ArmorPaletteSpec> = {
   },
 };
 
+export interface ShaderToneConfig {
+  contrast: number;
+  brightness: number;
+  saturation: number;
+  hueShift: number;
+}
+
+export const DEFAULT_SHADER_TONE: ShaderToneConfig = {
+  contrast: 0.84,
+  brightness: 1.08,
+  saturation: 1.0,
+  hueShift: 0,
+};
+
+export function clampShaderTone(
+  partial: Partial<ShaderToneConfig>,
+  base: ShaderToneConfig = DEFAULT_SHADER_TONE,
+): ShaderToneConfig {
+  const clamp = (v: number, min: number, max: number) =>
+    Math.min(max, Math.max(min, v));
+  return {
+    contrast: Number(
+      clamp(partial.contrast ?? base.contrast, 0.5, 1.45).toFixed(2),
+    ),
+    brightness: Number(
+      clamp(partial.brightness ?? base.brightness, 0.75, 1.45).toFixed(2),
+    ),
+    saturation: Number(
+      clamp(partial.saturation ?? base.saturation, 0.3, 1.5).toFixed(2),
+    ),
+    hueShift: Math.round(clamp(partial.hueShift ?? base.hueShift, -180, 180)),
+  };
+}
+
 export interface SuitState {
   palette: ArmorPaletteId;
   reactorCharge: number;
   eyesOn: boolean;
   exploded: boolean;
   diagnosticsOpen: boolean;
+  shadeTunerOpen: boolean;
+  shaderTone: ShaderToneConfig;
   particles: ParticleMode;
   cameraPreset: CameraPresetId;
   viewMode: ViewMode;
@@ -91,6 +127,8 @@ export const INITIAL_SUIT_STATE: SuitState = {
   eyesOn: true,
   exploded: false,
   diagnosticsOpen: true,
+  shadeTunerOpen: true,
+  shaderTone: DEFAULT_SHADER_TONE,
   particles: 'float',
   cameraPreset: 'full',
   viewMode: 'hero',
@@ -181,7 +219,7 @@ export interface CommandExecutionResult {
 }
 
 export const COMMAND_HELP_TEXT =
-  'charge · fire [left|right] · unibeam · eyes on|off · palette crimson|gold|stealth · particles float|orbit|repel · diagnostics on|off · mode hero|3d · explode [on|off] · status';
+  'charge · fire · unibeam · eyes on|off · palette crimson|gold|stealth · contrast 0.5-1.45 · hue -180..180 · diagnostics on|off · mode hero|3d';
 
 export function executeJarvisCommand(
   rawInput: string,
@@ -500,6 +538,71 @@ export function executeJarvisCommand(
         ? 'Hardware sensor diagnostics stream opened.'
         : 'Hardware sensor diagnostics stream minimized.',
       bannerText: nextOpen ? 'SENSORS STREAMING' : 'SENSORS MINIMIZED',
+      ok: true,
+      soundCue: 'toggle',
+    };
+  }
+
+  if (cmd === 'shade' || cmd === 'tuner') {
+    if (arg === 'reset') {
+      return {
+        nextState: {
+          ...currentState,
+          shaderTone: DEFAULT_SHADER_TONE,
+        },
+        output: 'Hero shader contrast and color shades reset to calibrated studio profile.',
+        bannerText: 'SHADE CALIBRATED',
+        ok: true,
+        soundCue: 'toggle',
+      };
+    }
+    const nextOpen =
+      arg === 'on' || arg === 'open'
+        ? true
+        : arg === 'off' || arg === 'close'
+          ? false
+          : !currentState.shadeTunerOpen;
+    return {
+      nextState: {
+        ...currentState,
+        shadeTunerOpen: nextOpen,
+      },
+      output: nextOpen
+        ? 'Color shade & contrast calibration tuner opened.'
+        : 'Color shade & contrast tuner minimized.',
+      bannerText: nextOpen ? 'SHADE TUNER OPEN' : 'SHADE TUNER CLOSED',
+      ok: true,
+      soundCue: 'toggle',
+    };
+  }
+
+  if (cmd === 'contrast' || cmd === 'hue' || cmd === 'brightness' || cmd === 'saturation') {
+    const val = Number(arg);
+    if (!Number.isFinite(val)) {
+      return {
+        nextState: currentState,
+        output: `Usage: ${cmd} <number>`,
+        bannerText: 'INVALID VALUE',
+        ok: false,
+        soundCue: 'error',
+      };
+    }
+    const patch =
+      cmd === 'contrast'
+        ? { contrast: val }
+        : cmd === 'hue'
+          ? { hueShift: val }
+          : cmd === 'brightness'
+            ? { brightness: val }
+            : { saturation: val };
+    const nextTone = clampShaderTone(patch, currentState.shaderTone);
+    return {
+      nextState: {
+        ...currentState,
+        shaderTone: nextTone,
+      },
+      output: `Shader ${cmd} calibrated (Contrast ${nextTone.contrast}, Hue ${nextTone.hueShift}°).`,
+      bannerText: `${cmd.toUpperCase()} UPDATED`,
       ok: true,
       soundCue: 'toggle',
     };

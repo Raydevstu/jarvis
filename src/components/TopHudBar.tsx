@@ -7,6 +7,7 @@ import {
   Layers,
   Mic,
   MicOff,
+  SlidersHorizontal,
   Volume2,
   VolumeX,
 } from 'lucide-react';
@@ -21,6 +22,7 @@ interface TopHudBarProps {
   hudHidden: boolean;
   onToggleViewMode: (mode: ViewMode) => void;
   onToggleDiagnostics: () => void;
+  onToggleShadeTuner: () => void;
   onToggleAudio: () => void;
   onToggleVoice: () => void;
   onToggleHudHidden: () => void;
@@ -43,6 +45,7 @@ export function TopHudBar({
   hudHidden,
   onToggleViewMode,
   onToggleDiagnostics,
+  onToggleShadeTuner,
   onToggleAudio,
   onToggleVoice,
   onToggleHudHidden,
@@ -125,6 +128,26 @@ export function TopHudBar({
           className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-black/50 text-slate-300 transition-colors hover:border-white/25 hover:text-white shrink-0"
         >
           <Activity className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleShadeTuner}
+          aria-pressed={suitState.shadeTunerOpen}
+          aria-label={
+            suitState.shadeTunerOpen
+              ? 'Hide Shade Calibration'
+              : 'Show Shade Calibration'
+          }
+          title="Tune Color Shade & Contrast"
+          style={
+            suitState.shadeTunerOpen
+              ? { borderColor: `${palette.uiAccent}66`, color: palette.uiAccent }
+              : undefined
+          }
+          className="flex h-7 w-7 items-center justify-center rounded border border-white/10 bg-black/50 text-slate-300 transition-colors hover:border-white/25 hover:text-white shrink-0"
+        >
+          <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
 
         <button

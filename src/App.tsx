@@ -9,15 +9,19 @@ import { HeroShaderStage } from './components/HeroShaderStage';
 import { MarkIIICanvas } from './components/MarkIIICanvas';
 import { SparkBurstOverlay } from './components/motion-blocks/MotionBlocks';
 import { ReferenceBlueprintModal } from './components/ReferenceBlueprintModal';
+import { ShadeTunerPanel } from './components/ShadeTunerPanel';
 import { TelemetryPanel } from './components/TelemetryPanel';
 import { TopHudBar } from './components/TopHudBar';
 import { hudContainerVariants } from './logic/hudMotionVariants';
 import {
+  DEFAULT_SHADER_TONE,
   INITIAL_SUIT_STATE,
   PALETTES,
+  clampShaderTone,
   executeJarvisCommand,
   type CameraPresetId,
   type HotspotId,
+  type ShaderToneConfig,
   type SuitState,
   type ViewMode,
 } from './logic/jarvisCommands';
@@ -30,11 +34,11 @@ function shouldSkipBoot(): boolean {
 }
 
 function getInitialSuitState(): SuitState {
-  const isMobile =
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+  const width = typeof window !== 'undefined' ? window.innerWidth : 1440;
   return {
     ...INITIAL_SUIT_STATE,
-    diagnosticsOpen: !isMobile,
+    diagnosticsOpen: width >= 768,
+    shadeTunerOpen: width >= 1024,
   };
 }
 
@@ -96,6 +100,29 @@ export default function App() {
       suitStateRef.current.diagnosticsOpen ? 'diagnostics off' : 'diagnostics on',
     );
   }, [runCommand]);
+
+  const handleToggleShadeTuner = useCallback(() => {
+    runCommand(suitStateRef.current.shadeTunerOpen ? 'shade off' : 'shade on');
+  }, [runCommand]);
+
+  const handleUpdateShaderTone = useCallback(
+    (patch: Partial<ShaderToneConfig>) => {
+      setSuitState((prev) => ({
+        ...prev,
+        shaderTone: clampShaderTone(patch, prev.shaderTone),
+      }));
+    },
+    [],
+  );
+
+  const handleResetShaderTone = useCallback(() => {
+    setSuitState((prev) => ({
+      ...prev,
+      shaderTone: DEFAULT_SHADER_TONE,
+    }));
+    setConsoleOutput('Hero shader contrast and color shades reset to calibrated profile.');
+    setBannerText('SHADE CALIBRATED');
+  }, []);
 
   const handleCameraChange = useCallback(
     (id: CameraPresetId) => {
@@ -210,6 +237,7 @@ export default function App() {
           hudHidden={hudHidden}
           onToggleViewMode={handleToggleViewMode}
           onToggleDiagnostics={handleToggleDiagnostics}
+          onToggleShadeTuner={handleToggleShadeTuner}
           onToggleAudio={handleToggleAudio}
           onToggleVoice={handleToggleVoice}
           onToggleHudHidden={() => setHudHidden((v) => !v)}
@@ -221,6 +249,18 @@ export default function App() {
           hudHidden={hudHidden}
           onCameraChange={handleCameraChange}
         />
+
+        <AnimatePresence>
+          {suitState.shadeTunerOpen && !hudHidden && (
+            <ShadeTunerPanel
+              key="shade-tuner-panel"
+              suitState={suitState}
+              onUpdateTone={handleUpdateShaderTone}
+              onResetTone={handleResetShaderTone}
+              onClose={() => runCommand('shade off')}
+            />
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {suitState.diagnosticsOpen && !hudHidden && (

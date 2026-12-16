@@ -66,6 +66,18 @@ test('eyes, palette, particles, mode, explode, and camera commands validate and 
   const diagOff = executeJarvisCommand('diagnostics off', cam.nextState);
   assert.equal(diagOff.ok, true);
   assert.equal(diagOff.nextState.diagnosticsOpen, false);
+
+  const lowContrast = executeJarvisCommand('contrast 0.65', diagOff.nextState);
+  assert.equal(lowContrast.ok, true);
+  assert.equal(lowContrast.nextState.shaderTone.contrast, 0.65);
+
+  const hueRot = executeJarvisCommand('hue 42', lowContrast.nextState);
+  assert.equal(hueRot.ok, true);
+  assert.equal(hueRot.nextState.shaderTone.hueShift, 42);
+
+  const resetShade = executeJarvisCommand('shade reset', hueRot.nextState);
+  assert.equal(resetShade.ok, true);
+  assert.equal(resetShade.nextState.shaderTone.hueShift, 0);
 });
 
 test('invalid arguments and unknown commands return ok=false without mutating state', () => {
